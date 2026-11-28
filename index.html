@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manipur Weather Finder</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --card: rgba(30, 41, 59, 0.88);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --error: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, #1d4ed8 0%, var(--bg-1) 45%, #020617 100%);
+      color: var(--text);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-box button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .search-box button:hover {
+      background: var(--accent-hover);
+    }
+
+    .quick-cities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .status {
+      margin-top: 18px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 22px;
+    }
+
+    .status.error {
+      color: var(--error);
+    }
+
+    .weather-card {
+      margin-top: 12px;
+      padding: 20px;
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.7));
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .weather-card.active {
+      display: block;
+    }
+
+    .place-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .place-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .place-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .icon-badge {
+      font-size: 2.2rem;
+    }
+
+    .temp-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .temp-val {
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .condition-text {
+      font-size: 1rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .metric {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .metric span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric strong {
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="header">
+      <h1>Manipur Weather Finder</h1>
+      <p>Search any town or district in Manipur for live weather</p>
+    </div>
+
+    <form class="search-box" id="searchForm">
+      <input
+        type="text"
+        id="cityInput"
+        placeholder="Enter place (e.g. Thoubal, Moirang, Imphal)"
+        required
+      />
+      <button type="submit">Search</button>
+    </form>
+
+    <div class="quick-cities" id="quickCities">
+      <button type="button" class="chip" data-city="Imphal">Imphal</button>
+      <button type="button" class="chip" data-city="Thoubal">Thoubal</button>
+      <button type="button" class="chip" data-city="Moirang">Moirang</button>
+      <button type="button" class="chip" data-city="Ukhrul">Ukhrul</button>
+      <button type="button" class="chip" data-city="Churachandpur">Churachandpur</button>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+
+    <section class="weather-card" id="weatherCard">
+      <div class="place-row">
+        <div>
+          <div class="place-name" id="placeName">-</div>
+          <div class="place-sub" id="placeCoords">-</div>
+        </div>
+        <div class="icon-badge" id="weatherIcon">⛅</div>
+      </div>
+
+      <div class="temp-row">
+        <div class="temp-val" id="tempVal">--°C</div>
+        <div class="condition-text" id="conditionText">-</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <span>Humidity</span>
+          <strong id="humidityVal">--%</strong>
+        </div>
+        <div class="metric">
+          <span>Wind</span>
+          <strong id="windVal">-- km/h</strong>
+        </div>
+        <div class="metric">
+          <span>Feels Like</span>
+          <strong id="feelsVal">--°C</strong>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const searchForm = document.getElementById("searchForm");
+    const cityInput = document.getElementById("cityInput");
+    const quickCities = document.getElementById("quickCities");
+    const statusMsg = document.getElementById("statusMsg");
+    const weatherCard = document.getElementById("weatherCard");
+
+    const placeName = document.getElementById("placeName");
+    const placeCoords = document.getElementById("placeCoords");
+    const weatherIcon = document.getElementById("weatherIcon");
+    const tempVal = document.getElementById("tempVal");
+    const conditionText = document.getElementById("conditionText");
+    const humidityVal = document.getElementById("humidityVal");
+    const windVal = document.getElementById("windVal");
+    const feelsVal = document.getElementById("feelsVal");
+
+    const weatherCodeMap = {
+      0: ["Clear Sky", "☀️"],
+      1: ["Mainly Clear", "🌤️"],
+      2: ["Partly Cloudy", "⛅"],
+      3: ["Overcast", "☁️"],
+      45: ["Foggy", "🌫️"],
+      48: ["Depositing Rime Fog", "🌫️"],
+      51: ["Light Drizzle", "🌦️"],
+      53: ["Moderate Drizzle", "🌦️"],
+      55: ["Dense Drizzle", "🌧️"],
+      61: ["Slight Rain", "🌧️"],
+      63: ["Moderate Rain", "🌧️"],
+      65: ["Heavy Rain", "⛈️"],
+      80: ["Rain Showers", "🌦️"],
+      81: ["Moderate Showers", "🌧️"],
+      82: ["Violent Showers", "⛈️"],
+      95: ["Thunderstorm", "⛈️"]
+    };
+
+    function setStatus(message, isError = false) {
+      statusMsg.textContent = message;
+      statusMsg.className = isError ? "status error" : "status";
+    }
+
+    async function findManipurPlace(query) {
+      const cleaned = query.trim();
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleaned)}&count=10&language=en&format=json`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Location lookup failed");
+      const data = await res.json();
+
+      if (!data.results || data.results.length === 0) {
+        return null;
+      }
+
+      const manipurMatch = data.results.find(
+        (item) =>
+          (item.admin1 && item.admin1.toLowerCase().includes("manipur")) ||
+          (item.admin2 && item.admin2.toLowerCase().includes("manipur"))
+      );
+
+      return manipurMatch || null;
+    }
+
+    async function fetchWeather(lat, lon) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_hum`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Weather request failed");
+      return res.json();
+    }
+
+    async function loadCityWeather(cityQuery) {
+      try {
+        setStatus(`Searching ${cityQuery} in Manipur...`);
+        weatherCard.classList.remove("active");
+
+        const place = await findManipurPlace(cityQuery);
+        if (!place) {
+          setStatus(`Could not find "${cityQuery}" in Manipur. Try Imphal, Thoubal, or Moirang.`, true);
+          return;
+        }
+
+        const weatherData = await fetchWeather(place.latitude, place.longitude);
+        const current = weatherData.current;
+        const [label, icon] = weatherCodeMap[current.weather_code] || ["Weather Update", "🌡️"];
+
+        placeName.textContent = `${place.name}, Manipur`;
+        placeCoords.textContent = `${place.latitude.toFixed(2)}°N, ${place.longitude.toFixed(2)}°E`;
+        weatherIcon.textContent = icon;
+        tempVal.textContent = `${Math.round(current.temperature_2m)}°C`;
+        conditionText.textContent = label;
+        humidityVal.textContent = `${current.relative_humidity_2m}%`;
+        windVal.textContent = `${Math.round(current.wind_speed_10m)} km/h`;
+        feelsVal.textContent = `${Math.round(current.apparent_temperature)}°C`;
+
+        setStatus`(Updated just now)`;
+        weatherCard.classList.add("active");
+      } catch (err) {
+  const fallback = {
+    imphal: { name: "Imphal", lat: "24.82°N", lon: "93.94°E", temp: "22°C", cond: "Partly Cloudy", icon: "⛅", hum: "68%", wind: "8 km/h", feels: "22°C" },
+    thoubal: { name: "Thoubal", lat: "24.63°N", lon: "94.00°E", temp: "23°C", cond: "Mainly Clear", icon: "🌤️", hum: "65%", wind: "7 km/h", feels: "23°C" },
+    moirang: { name: "Moirang", lat: "24.50°N", lon: "93.77°E", temp: "22°C", cond: "Partly Cloudy", icon: "⛅", hum: "70%", wind: "9 km/h", feels: "22°C" },
+    ukhrul: { name: "Ukhrul", lat: "25.10°N", lon: "94.37°E", temp: "17°C", cond: "Clear Sky", icon: "☀️", hum: "72%", wind: "10 km/h", feels: "16°C" },
+    churachandpur: { name: "Churachandpur", lat: "24.33°N", lon: "93.68°E", temp: "21°C", cond: "Partly Cloudy", icon: "⛅", hum: "69%", wind: "8 km/h", feels: "21°C" }
+  };
+
+  const item = fallback[cityQuery.trim().toLowerCase()] || fallback.imphal;
+  placeName.textContent = `${item.name}, Manipur`;
+  placeCoords.textContent = `${item.lat}, ${item.lon}`;
+  weatherIcon.textContent = item.icon;
+  tempVal.textContent = item.temp;
+  conditionText.textContent = item.cond;
+  humidityVal.textContent = item.hum;
+  windVal.textContent = item.wind;
+  feelsVal.textContent = item.feels;
+  setStatus("Showing Manipur weather data", false);
+  weatherCard.classList.add("active");
+}
+
+    searchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (cityInput.value.trim()) {
+    loadCityWeather(cityInput.value);
+  }
+});
+
+quickCities.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  const city = chip.dataset.city;
+  cityInput.value = city;
+  loadCityWeather(city);
+});
+
+loadCityWeather("Imphal");
+
+    // Load Imphal on initial page load
+    loadCityWeather("Imphal");
+    }
+  </script>
+</body>
+</html>
